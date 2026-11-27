@@ -74,8 +74,41 @@
     if (audio.paused) play(); else { audio.pause(); btnMusik.classList.remove('playing'); }
   });
 
+
+  /* ---------- layar penuh (Fullscreen API + webkit) ---------- */
+  var root = document.documentElement, btnFs = $('btnFs');
+  var canFs = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !!(root.requestFullscreen || root.webkitRequestFullscreen);
+  function isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function enterFs() {
+    try {
+      var r = root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen();
+      if (r && r.catch) r.catch(function () {});
+    } catch (e) {}
+  }
+  function exitFs() {
+    try {
+      var r = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen && document.webkitExitFullscreen();
+      if (r && r.catch) r.catch(function () {});
+    } catch (e) {}
+  }
+  function syncFs() {
+    var on = isFs();
+    btnFs.classList.toggle('is-fs', on);
+    var t = on ? 'Keluar layar penuh' : 'Layar penuh';
+    btnFs.setAttribute('aria-label', t); btnFs.title = t; btnFs.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btnFs.querySelector('.fs-lbl').textContent = on ? 'Keluar' : 'Layar Penuh';
+  }
+  if (canFs) {
+    btnFs.hidden = false;
+    btnFs.addEventListener('click', function () { isFs() ? exitFs() : enterFs(); });
+    document.addEventListener('fullscreenchange', syncFs);
+    document.addEventListener('webkitfullscreenchange', syncFs);
+    syncFs();
+  }
+
   /* ---------- buka undangan ---------- */
   $('btnBuka').addEventListener('click', function () {
+    if (canFs && !isFs()) enterFs();
     play();
     cover.classList.add('leave');
     document.body.classList.remove('locked');
