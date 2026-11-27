@@ -1,0 +1,15 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Ratna Nuryadi//Undangan Pernikahan//ID
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:resepsi-ratna-nuryadi-20270129@undangan-rn-jawa
+DTSTAMP:20261127T020000Z
+DTSTART;TZID=Asia/Jakarta:20270129T120000
+DTEND;TZID=Asia/Jakarta:20270129T150000
+SUMMARY:Resepsi Pernikahan Ratna & Nuryadi
+DESCRIPTION:Resepsi pernikahan Ratna Prastyani\, S.Ak dan Nuryadi\, S.Ds.
+LOCATION:AULA KELUARGA\, Kp. Gendong RT.005/RW.003\, Mangunharjo\, Kec. Tembalang\, Semarang
+END:VEVENT
+END:VCALENDAR

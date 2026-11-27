@@ -1,0 +1,15 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Ratna Nuryadi//Undangan Pernikahan//ID
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:akad-ratna-nuryadi-20270129@undangan-rn-jawa
+DTSTAMP:20261127T020000Z
+DTSTART;TZID=Asia/Jakarta:20270129T070000
+DTEND;TZID=Asia/Jakarta:20270129T100000
+SUMMARY:Akad Nikah Ratna & Nuryadi
+DESCRIPTION:Akad nikah Ratna Prastyani\, S.Ak dan Nuryadi\, S.Ds.
+LOCATION:AULA KELUARGA\, Kp. Gendong RT.005/RW.003\, Mangunharjo\, Kec. Tembalang\, Semarang
+END:VEVENT
+END:VCALENDAR

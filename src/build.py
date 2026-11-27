@@ -1,0 +1,5 @@
+s=open('src/scene.html').read()
+t=open('src/index.tpl').read()
+cov=s.replace('%MERAK%','')
+hero=s.replace('%MERAK%','<div class="L L-merak" data-px="0.2"><div class="sway" style="animation-duration:9s"><img src="assets/merak.webp" alt=""></div></div>').replace(' fetchpriority="high"','')
+open('index.html','w').write(t.replace('%SCENE_COVER%',cov).replace('%SCENE_HERO%',hero))

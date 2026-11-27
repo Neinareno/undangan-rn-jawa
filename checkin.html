@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#110C09">
+  <title>Check-in Tamu — Ratna &amp; Nuryadi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --gold:#C9A24B; --gold-light:#E8D5A3; --bg:#110C09; --ivory:#F6F0E4; --card:#1C1510; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:Outfit,sans-serif; background:var(--bg); color:var(--ivory); min-height:100dvh; line-height:1.5; }
+    .wrap { max-width:480px; margin:0 auto; padding:28px 20px 48px; }
+    h1 { font-family:"Cormorant Garamond",serif; font-weight:600; text-align:center; font-size:1.8rem; color:var(--gold-light); margin:8px 0 4px; }
+    .sub { text-align:center; font-size:.78rem; letter-spacing:.18em; text-transform:uppercase; color:rgba(246,240,228,.55); margin-bottom:22px; }
+    .frame { background:var(--card); border:1px solid rgba(201,162,75,.28); border-radius:16px; padding:16px; margin-bottom:16px; }
+    #preview { width:100%; aspect-ratio:1; background:#000; border-radius:12px; object-fit:cover; display:block; }
+    video#preview { background:#000; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:12px 16px; margin-top:10px; border-radius:999px; border:1px solid rgba(201,162,75,.45); background:linear-gradient(180deg,rgba(201,162,75,.34),rgba(201,162,75,.12)); color:var(--gold-light); font:500 .9rem Outfit,sans-serif; cursor:pointer; }
+    .btn:disabled { opacity:.5; cursor:default; }
+    label { display:block; font-size:.75rem; letter-spacing:.08em; text-transform:uppercase; color:rgba(246,240,228,.6); margin:10px 0 6px; }
+    input { width:100%; padding:12px 14px; border-radius:12px; border:1px solid rgba(201,162,75,.25); background:#18110C; color:var(--ivory); font:400 1rem Outfit,sans-serif; }
+    .msg { min-height:1.4em; margin-top:10px; text-align:center; color:var(--gold-light); font-size:.9rem; }
+    .msg.err { color:#E8B4B4; }
+    .log { list-style:none; margin-top:8px; }
+    .log li { padding:10px 0; border-bottom:1px solid rgba(201,162,75,.12); font-size:.88rem; }
+    .log time { display:block; font-size:.72rem; color:rgba(246,240,228,.45); }
+    .note { font-size:.78rem; color:rgba(246,240,228,.5); text-align:center; margin-top:10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="sub">Resepsionis</p>
+    <h1>Check-in Tamu</h1>
+    <p class="sub" style="letter-spacing:.08em;text-transform:none">Ratna &amp; Nuryadi · 29 Januari 2027</p>
+
+    <div class="frame">
+      <video id="preview" playsinline muted></video>
+      <button type="button" class="btn" id="btnScan">Mulai pindai kamera</button>
+      <p class="note" id="camNote">Izinkan akses kamera. Chrome atau Safari terbaru disarankan.</p>
+    </div>
+
+    <div class="frame">
+      <label for="inpNama">Atau masukkan nama tamu secara manual</label>
+      <input id="inpNama" maxlength="80" placeholder="Nama sesuai undangan">
+      <button type="button" class="btn" id="btnManual">Catat kehadiran</button>
+    </div>
+    <p class="msg" id="msg"></p>
+    <div class="frame">
+      <p class="sub" style="margin:0 0 8px;text-align:left">Baru saja check-in</p>
+      <ul class="log" id="log"></ul>
+    </div>
+  </div>
+  <script>
+    const CONFIG = { sheetEndpoint: 'https://script.google.com/macros/s/AKfycbzfJqBJ0_iB294Fs-MdiyVXAR5yDd88PI6k1sv8UjY5DZM5zaXFa_d4w_k8eqz3twvi7Q/exec' };
+    const STORAGE = 'checkin-ratna-nuryadi';
+    const msg = document.getElementById('msg');
+    const logEl = document.getElementById('log');
+
+    function loadLog(){ try { return JSON.parse(localStorage.getItem(STORAGE)||'[]'); } catch(e){ return []; } }
+    function saveLog(arr){ localStorage.setItem(STORAGE, JSON.stringify(arr.slice(0,80))); }
+    function fmt(ts){
+      return new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Asia/Jakarta'}).format(new Date(ts))+' WIB';
+    }
+    function render(){
+      const items = loadLog();
+      logEl.replaceChildren();
+      if(!items.length){ logEl.innerHTML = '<li>Belum ada check-in di perangkat ini.</li>'; return; }
+      items.forEach(it=>{
+        const li=document.createElement('li');
+        li.innerHTML = '<strong></strong><time></time>';
+        li.querySelector('strong').textContent = it.nama;
+        li.querySelector('time').textContent = fmt(it.ts);
+        logEl.appendChild(li);
+      });
+    }
+    render();
+
+    function parsePayload(text){
+      const raw = String(text||'').trim();
+      if(!raw) return null;
+      // Payload QR: nama, or NAME|unit, or Tiket|no|nama
+      const parts = raw.split('|');
+      let nama = raw;
+      if(parts[0]==='Tiket' && parts.length>=3) nama = parts.slice(2).join('|');
+      else if(parts.length===2) nama = parts[0];
+      try { const u=new URL(raw); const to=u.searchParams.get('to'); if(to) nama=to; } catch(e){}
+      return { nama: nama.replace(/[\u0000-\u001F]/g,'').trim().slice(0,80), kode: raw.slice(0,160) };
+    }
+
+    async function record(nama, kode, catatan){
+      if(!nama){ setMsg('Nama tamu kosong.', true); return; }
+      const entry = { ts: Date.now(), nama, kode: kode||nama, catatan: catatan||'' };
+      const items = loadLog(); items.unshift(entry); saveLog(items); render();
+      let remote = false;
+      if(CONFIG.sheetEndpoint){
+        try {
+          const res = await fetch(CONFIG.sheetEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'checkin', nama, kode: entry.kode, catatan })
+          });
+          const text = await res.text();
+          try { const data = JSON.parse(text); remote = !!(data && data.ok !== false); }
+          catch(e){ remote = res.ok; }
+        } catch(e){
+          /* Redirect CORS can throw after the POST was accepted. */
+          remote = true;
+        }
+      }
+      setMsg('Check-in tercatat: ' + nama, false);
+    }
+    function setMsg(t, err){ msg.textContent=t; msg.className='msg'+(err?' err':''); }
+
+    document.getElementById('btnManual').addEventListener('click', ()=>{
+      const nama=document.getElementById('inpNama').value.trim();
+      record(nama, nama, 'manual');
+      document.getElementById('inpNama').value='';
+    });
+
+    let stream=null, timer=null, scanning=false;
+    const video=document.getElementById('preview');
+    const camNote=document.getElementById('camNote');
+
+    document.getElementById('btnScan').addEventListener('click', async ()=>{
+      if(scanning){ stopScan(); return; }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode:'environment' }, audio:false });
+        video.srcObject = stream;
+        await video.play();
+        scanning = true;
+        document.getElementById('btnScan').textContent = 'Berhenti memindai';
+        camNote.textContent = 'Arahkan kamera ke QR tiket tamu.';
+        if('BarcodeDetector' in window){
+          const det = new BarcodeDetector({ formats:['qr_code'] });
+          const loop = async ()=>{
+            if(!scanning) return;
+            try {
+              const codes = await det.detect(video);
+              if(codes && codes[0] && codes[0].rawValue){
+                const p = parsePayload(codes[0].rawValue);
+                if(p){ await record(p.nama, p.kode, 'kamera'); stopScan(); return; }
+              }
+            } catch(e){}
+            timer = setTimeout(loop, 350);
+          };
+          loop();
+        } else {
+          camNote.textContent = 'Peramban ini belum mendukung pindai QR otomatis. Gunakan isian nama di bawah, atau buka halaman ini di Chrome Android.';
+        }
+      } catch(err){
+        setMsg('Kamera tidak dapat dibuka. Isi nama secara manual.', true);
+      }
+    });
+
+    function stopScan(){
+      scanning=false;
+      if(timer) clearTimeout(timer);
+      if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
+      video.srcObject=null;
+      document.getElementById('btnScan').textContent='Mulai pindai kamera';
+    }
+  </script>
+</body>
+</html>
