@@ -1,0 +1,5 @@
+node_modules/
+neon-fn-wishes/node_modules/
+.env
+.env.*
+*.zip

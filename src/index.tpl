@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cinzel:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Amiri&display=swap" rel="stylesheet">
   <link rel="icon" href="favicon.png">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body class="locked">
   <button type="button" class="fs-btn" id="btnFs" aria-label="Layar penuh" title="Layar penuh" hidden>
@@ -200,6 +200,31 @@
         <button type="submit" class="btn">Kirim</button>
         <p class="msg" id="formMsg"></p>
       </form>
+      <div class="voice-card" id="voiceCard" data-r>
+        <p class="voice-kicker">Pesan Suara</p>
+        <p class="voice-lead">Rekam ucapan dan doa Anda, paling lama 60 detik. Tamu lain dapat memutarnya di sini.</p>
+        <div class="voice-stage" id="voiceStage" data-mode="idle">
+          <div class="voice-panel" data-mode="idle">
+            <button type="button" class="btn rec" id="btnRec">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg>
+              Rekam Pesan Suara
+            </button>
+          </div>
+          <div class="voice-panel" data-mode="rec">
+            <div class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <p class="voice-timer" id="voiceTimer">00:00 <span>/ 01:00</span></p>
+            <button type="button" class="btn ghost" id="btnStop">Berhenti</button>
+          </div>
+          <div class="voice-panel" data-mode="preview">
+            <audio id="voicePreview" controls playsinline preload="metadata"></audio>
+            <div class="voice-actions">
+              <button type="button" class="btn ghost" id="btnRedo">Rekam ulang</button>
+              <button type="button" class="btn" id="btnSendVoice">Kirim pesan suara</button>
+            </div>
+          </div>
+          <p class="msg" id="voiceMsg"></p>
+        </div>
+      </div>
       <div class="ulist" id="ucapanList"></div>
     </section>
 
@@ -255,6 +280,6 @@
   <audio id="audio" loop preload="none"></audio>
 
   <script src="js/qrcode.min.js" defer></script>
-  <script src="app.js?v=3" defer></script>
+  <script src="app.js?v=4" defer></script>
 </body>
 </html>

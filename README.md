@@ -15,3 +15,6 @@ GitHub Pages (cadangan, tetap aktif): `https://neinareno.github.io/undangan-rn-j
 - Ubah tampilan di `src/index.tpl` + `src/scene.html`, lalu `python3 src/build.py` dari folder ini.
 - Data teks/jam/galeri: objek `CONFIG` di `app.js`.
 - Check-in penerima tamu: `checkin.html`.
+
+- Pesan suara tamu: rekam di bagian Ucapan & Doa (paling lama 60 detik). Disimpan di Neon Function `wishes`, terpisah dari foto photobooth.
+- Kelola / hapus pesan suara (PIN admin, diverifikasi di server): `kelola-ucapan.html`

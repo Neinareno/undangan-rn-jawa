@@ -12,6 +12,7 @@
     mapsEmbedQuery: 'Kp. Gendong RT 005 RW 003 Mangunharjo Tembalang Semarang',
     musik: 'music/musik.mp3',
     sheetEndpoint: 'https://script.google.com/macros/s/AKfycbzfJqBJ0_iB294Fs-MdiyVXAR5yDd88PI6k1sv8UjY5DZM5zaXFa_d4w_k8eqz3twvi7Q/exec',
+    wishesEndpoint: 'https://br-raspy-boat-bi9ymbbr-wishes.compute.c-5.ap-southeast-1.aws.neon.tech',
     featured: ['images/galeri-formal.jpg', 'images/galeri-romantika.jpg', 'images/galeri-berdampingan.jpg', 'images/galeri-mesra.jpg', 'images/galeri-kursi.jpg'],
     galeri: [
       'images/galeri-formal.jpg', 'images/galeri-romantika.jpg',
@@ -277,23 +278,74 @@
   lb.addEventListener('touchstart', function (e) { lx = e.changedTouches[0].clientX; }, { passive: true });
   lb.addEventListener('touchend', function (e) { if (lx == null) return; var dx = e.changedTouches[0].clientX - lx; if (Math.abs(dx) > 40) show(cur + (dx > 0 ? -1 : 1)); lx = null; }, { passive: true });
 
-  /* ---------- ucapan & RSVP ---------- */
+
+  /* ---------- ucapan & RSVP + pesan suara ---------- */
   var KEY = 'ucapan-rn-jawa';
+  var voices = [];
+  var playingAudio = null;
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
   function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a.slice(0, 120))); } catch (e) {} }
   function fmt(ts) { try { return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).format(new Date(ts)) + ' WIB'; } catch (e) { return ''; } }
+  function fmtDur(s) {
+    s = Math.max(0, Math.floor(s || 0));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+  function svgPlay() { return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>'; }
+  function svgPause() { return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>'; }
+  function stopPlaying() {
+    if (playingAudio) { try { playingAudio.pause(); } catch (e) {} playingAudio = null; }
+    document.querySelectorAll('.uitem .vplay button.playing').forEach(function (b) { b.classList.remove('playing'); b.innerHTML = svgPlay(); b.setAttribute('aria-label', 'Putar pesan suara'); });
+    document.querySelectorAll('.uitem .vbar>i').forEach(function (i) { i.style.width = '0%'; });
+  }
+  function attachPlayer(art, url) {
+    var row = document.createElement('div'); row.className = 'vplay';
+    var btn = document.createElement('button'); btn.type = 'button'; btn.setAttribute('aria-label', 'Putar pesan suara'); btn.innerHTML = svgPlay();
+    var bar = document.createElement('div'); bar.className = 'vbar'; var fill = document.createElement('i'); bar.appendChild(fill);
+    var time = document.createElement('span'); time.className = 'vtime'; time.textContent = '00:00';
+    var audio = document.createElement('audio'); audio.preload = 'none'; audio.playsInline = true; audio.src = url;
+    audio.addEventListener('timeupdate', function () {
+      var d = audio.duration; if (!d || !isFinite(d)) return;
+      fill.style.width = ((audio.currentTime / d) * 100) + '%';
+      time.textContent = fmtDur(audio.currentTime);
+    });
+    audio.addEventListener('ended', function () { if (playingAudio === audio) stopPlaying(); time.textContent = fmtDur(audio.duration); fill.style.width = '100%'; });
+    btn.addEventListener('click', function () {
+      if (playingAudio === audio && !audio.paused) { stopPlaying(); return; }
+      stopPlaying();
+      playingAudio = audio;
+      btn.classList.add('playing'); btn.innerHTML = svgPause(); btn.setAttribute('aria-label', 'Jeda pesan suara');
+      var p = audio.play();
+      if (p && p.catch) p.catch(function () { stopPlaying(); });
+    });
+    row.append(btn, bar, time, audio);
+    art.appendChild(row);
+  }
   function render() {
-    var box = $('ucapanList'), items = load();
+    var box = $('ucapanList');
+    var items = load().map(function (it) { return { kind: 'text', nama: it.nama, pesan: it.pesan, ts: it.ts || 0 }; });
+    voices.forEach(function (v) {
+      items.push({ kind: 'voice', nama: v.nama || v.name, pesan: v.pesan || v.text, ts: v.ts || (v.created_at ? Date.parse(v.created_at) : 0), audio_url: v.audio_url, id: v.id });
+    });
+    items.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
     box.replaceChildren();
-    if (!items.length) { var p = document.createElement('p'); p.className = 'uempty'; p.textContent = 'Belum ada ucapan. Jadilah yang pertama.'; box.appendChild(p); return; }
+    if (!items.length) { var p = document.createElement('p'); p.className = 'uempty'; p.textContent = 'Belum ada ucapan. Jadilah yang pertama, lewat tulisan atau pesan suara.'; box.appendChild(p); return; }
     items.forEach(function (it) {
-      var art = document.createElement('article'); art.className = 'uitem';
+      var art = document.createElement('article'); art.className = 'uitem' + (it.kind === 'voice' ? ' voice' : '');
       var h = document.createElement('header'), w = document.createElement('span');
-      w.className = 'who'; w.textContent = it.nama || 'Tamu'; h.appendChild(w); art.appendChild(h);
-      var p = document.createElement('p'); p.textContent = it.pesan || ''; art.appendChild(p);
+      w.className = 'who'; w.textContent = it.nama || 'Tamu'; h.appendChild(w);
+      if (it.kind === 'voice') { var b = document.createElement('span'); b.className = 'vbadge'; b.textContent = 'Suara'; h.appendChild(b); }
+      art.appendChild(h);
+      if (it.pesan) { var p = document.createElement('p'); p.textContent = it.pesan; art.appendChild(p); }
       if (it.ts) { var t = document.createElement('time'); t.textContent = fmt(it.ts); art.appendChild(t); }
+      if (it.kind === 'voice' && it.audio_url) attachPlayer(art, it.audio_url);
       box.appendChild(art);
     });
+  }
+  function loadVoices() {
+    if (!CONFIG.wishesEndpoint) return Promise.resolve();
+    return fetch(CONFIG.wishesEndpoint + '/wishes?limit=80').then(function (r) { return r.json(); }).then(function (d) {
+      if (d && Array.isArray(d.items)) { voices = d.items; render(); }
+    }).catch(function () {});
   }
   render();
   if (CONFIG.sheetEndpoint) {
@@ -305,6 +357,7 @@
       loc.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); }); save(loc); render();
     }).catch(function () {});
   }
+  loadVoices();
   function post(payload) {
     if (!CONFIG.sheetEndpoint) return Promise.resolve(false);
     return fetch(CONFIG.sheetEndpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
@@ -326,6 +379,119 @@
     post(entry);
     $('rsvpMsg').textContent = 'Matur nuwun, konfirmasi kehadiran Anda sudah kami terima.';
   });
+
+  /* ---------- perekam pesan suara ---------- */
+  (function initVoice() {
+    var card = $('voiceCard'), stage = $('voiceStage'), msg = $('voiceMsg');
+    var preview = $('voicePreview'), timerEl = $('voiceTimer');
+    var rec, chunks = [], blob = null, url = null, t0 = 0, tick = null, stream = null;
+    var MAX = 60;
+    var supported = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder && window.isSecureContext);
+    function setMode(m) { stage.dataset.mode = m; }
+    function say(t) { msg.textContent = t || ''; }
+    function pickMime() {
+      var types = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+      if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+      for (var i = 0; i < types.length; i++) if (MediaRecorder.isTypeSupported(types[i])) return types[i];
+      return '';
+    }
+    function cleanupStream() {
+      if (stream) { stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); stream = null; }
+    }
+    function revoke() { if (url) { URL.revokeObjectURL(url); url = null; } }
+    function resetBlob() { blob = null; chunks = []; revoke(); preview.removeAttribute('src'); preview.load(); }
+    function paintTimer(sec) { timerEl.innerHTML = fmtDur(sec) + ' <span>/ 01:00</span>'; }
+    function stopTimer() { if (tick) { clearInterval(tick); tick = null; } }
+    function finishRec() {
+      stopTimer();
+      if (rec && rec.state !== 'inactive') { try { rec.stop(); } catch (e) {} }
+    }
+    function startClock() {
+      t0 = Date.now(); paintTimer(0);
+      tick = setInterval(function () {
+        var sec = Math.floor((Date.now() - t0) / 1000);
+        paintTimer(Math.min(MAX, sec));
+        if (sec >= MAX) finishRec();
+      }, 200);
+    }
+    if (!supported) {
+      card.classList.add('unsupported');
+      say('Peramban ini belum mendukung rekaman suara. Anda tetap dapat menulis ucapan di formulir di atas.');
+      return;
+    }
+    $('btnRec').addEventListener('click', function () {
+      say('');
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false }).then(function (s) {
+        stream = s;
+        chunks = []; blob = null; revoke();
+        var mime = pickMime();
+        try { rec = mime ? new MediaRecorder(s, { mimeType: mime }) : new MediaRecorder(s); }
+        catch (e) { rec = new MediaRecorder(s); }
+        rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+        rec.onerror = function () { say('Rekaman terhenti. Silakan coba lagi.'); cleanupStream(); setMode('idle'); };
+        rec.onstop = function () {
+          cleanupStream();
+          var type = (rec && rec.mimeType) || (chunks[0] && chunks[0].type) || 'audio/webm';
+          blob = new Blob(chunks, { type: type });
+          if (blob.size < 200) { say('Rekaman terlalu pendek. Silakan rekam ulang.'); resetBlob(); setMode('idle'); return; }
+          url = URL.createObjectURL(blob);
+          preview.src = url;
+          setMode('preview');
+        };
+        rec.start(250);
+        setMode('rec');
+        startClock();
+      }).catch(function (err) {
+        var name = (err && err.name) || '';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+          say('Izin mikrofon ditolak. Izinkan akses mikrofon di pengaturan peramban, lalu ketuk Rekam lagi.');
+        } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+          say('Mikrofon tidak ditemukan pada perangkat ini.');
+        } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+          say('Mikrofon sedang dipakai aplikasi lain. Tutup aplikasi itu, lalu coba lagi.');
+        } else {
+          say('Rekaman tidak dapat dimulai di peramban ini. Anda tetap dapat menulis ucapan.');
+        }
+        setMode('idle');
+      });
+    });
+    $('btnStop').addEventListener('click', finishRec);
+    $('btnRedo').addEventListener('click', function () { resetBlob(); say(''); setMode('idle'); });
+    $('btnSendVoice').addEventListener('click', function () {
+      if (!blob) { say('Belum ada rekaman.'); return; }
+      var nama = ($('inpNama').value || namaTamu || '').trim().slice(0, 80);
+      if (!nama || nama === 'Tamu Undangan') { say('Isi nama Anda di formulir ucapan terlebih dahulu.'); $('inpNama').focus(); return; }
+      var pesan = ($('inpPesan').value || '').trim().slice(0, 500);
+      var fd = new FormData();
+      var ext = /mp4|aac|m4a/i.test(blob.type) ? 'm4a' : /ogg/i.test(blob.type) ? 'ogg' : 'webm';
+      fd.append('file', blob, 'ucapan.' + ext);
+      fd.append('nama', nama);
+      if (pesan) fd.append('pesan', pesan);
+      $('btnSendVoice').disabled = true;
+      say('Mengirim pesan suara…');
+      fetch(CONFIG.wishesEndpoint + '/wishes', { method: 'POST', body: fd }).then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); }).then(function (x) {
+        $('btnSendVoice').disabled = false;
+        if (!x.j || !x.j.ok) {
+          var e = (x.j && x.j.error) || '';
+          say(e === 'too_large' ? 'Berkas terlalu besar. Rekam lebih singkat, lalu kirim lagi.' :
+              e === 'rate_limited' ? 'Terlalu banyak kiriman. Tunggu beberapa menit, lalu coba lagi.' :
+              e === 'unsupported_type' ? 'Format rekaman tidak didukung. Coba peramban lain, atau kirim ucapan tertulis.' :
+              'Gagal mengirim. Periksa koneksi, lalu coba lagi.');
+          return;
+        }
+        if (x.j.item) voices.unshift(x.j.item);
+        else loadVoices();
+        render();
+        resetBlob();
+        setMode('idle');
+        say('Matur nuwun, pesan suara Anda sudah tercatat dan dapat diputar tamu lain.');
+        setTimeout(function () { if (msg.textContent.indexOf('Matur nuwun') === 0) say(''); }, 5000);
+      }).catch(function () {
+        $('btnSendVoice').disabled = false;
+        say('Gagal mengirim. Periksa koneksi, lalu coba lagi.');
+      });
+    });
+  })();
 
   /* ---------- QR tiket ---------- */
   function qr() {
