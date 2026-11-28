@@ -1,6 +1,14 @@
 # Undangan Ratna & Nuryadi — Tema Jawa (peach/sepia)
 
-Situs statis. Tautan tamu: `https://neinareno.github.io/undangan-rn-jawa/?to=Nama+Tamu`
+Situs statis.
+
+Tautan pendek (Cloudflare Pages, proyek `undangan-ratna-nuryadi-jawa`, terpisah dari `undangan-ratna-nuryadi`):
+
+- Undangan: https://undangan-ratna-nuryadi-jawa.pages.dev/
+- Tautan tamu (contoh): https://undangan-ratna-nuryadi-jawa.pages.dev/?to=Nama+Tamu
+- Check-in: https://undangan-ratna-nuryadi-jawa.pages.dev/checkin.html
+
+GitHub Pages (cadangan, tetap aktif): `https://neinareno.github.io/undangan-rn-jawa/?to=Nama+Tamu`
 
 - Akad: Jumat, 29 Januari 2027, 07.00 WIB – selesai
 - Resepsi: 12.00 – 15.00 WIB · AULA KELUARGA, Kp. Gendong RT.005/RW.003, Mangunharjo, Tembalang, Semarang
